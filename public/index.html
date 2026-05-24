@@ -476,7 +476,9 @@ function hf(f){
 }
 async function runTest(){
   S.running=true;S.error=null;S.step=6;render();
-  const ap=S.personas.filter(p=>p.on);
+  const ap=S.personas.filteconst ap=S.personas.filter(p=>p.on===true);
+if(ap.length===0){S.running=false;S.error='No personas selected. Go back and toggle at least one on.';S.step=5;render();return;}
+console.log('Running with personas:',ap.map(p=>p.name));r(p=>p.on);
   const tw=Object.entries(S.weights).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>k).join(', ');
   const ad=S.fileData?(S.fileData.type==='text'?`Artifact content:\n${S.fileData.content.slice(0,3000)}`:`[Image uploaded: "${S.file}"]`):`Artifact (pasted text):\n${S.pastedText.slice(0,3000)}`;
   const sys=`You are a synthetic user testing engine. Return ONLY a JSON object with this exact shape:
