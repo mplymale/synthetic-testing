@@ -654,7 +654,7 @@ function bind(){
   $$('[data-pex]',el=>el.addEventListener('click',()=>{const i=+el.dataset.pex;S.expandedPersona=S.expandedPersona===i?null:i;render();}));
   $$('[data-ptab]',el=>el.addEventListener('click',()=>{S.activeTab='personas';S.expandedPersona=S.results?.personas.findIndex(p=>p.name===el.dataset.ptab)??null;render();}));
   const bb=$id('back-btn'); if(bb) bb.addEventListener('click',()=>{S.step=Math.max(1,S.step-1);render();});
-  const nb=$id('next-btn'); if(nb&&!nb.disabled) nb.addEventListener('click',()=>{S.step=Math.min(6,S.step+1);render();});
+  const nb=$id('next-btn'); if(nb) nb.addEventListener('click',()=>{if(!nb.disabled){S.step=Math.min(6,S.step+1);render();}});
   const rb=$id('restart-btn'); if(rb) rb.addEventListener('click',()=>{S.step=1;S.results=null;S.error=null;S.expandedPersona=null;S.activeTab='overview';render();});
   const eb=$id('export-btn'); if(eb) eb.addEventListener('click',exportRpt);
 }
