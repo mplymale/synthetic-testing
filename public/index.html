@@ -689,7 +689,7 @@ Weight toward: ${tw}. Passing threshold 65. Each persona distinct voice. No mark
     const res=await fetch('/api/chat',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:2048,system:sys,messages:[{role:'user',content:mc}]})
+      body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:4096,system:sys,messages:[{role:'user',content:mc}]})
     });
     const data=await res.json();
     if(data.error) throw new Error(data.error.message||JSON.stringify(data.error));
