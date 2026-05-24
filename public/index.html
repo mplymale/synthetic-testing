@@ -92,7 +92,6 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px;
 .run-btn { width: 100%; padding: .9rem; font-size: 11px; font-weight: 400; background: transparent; border: 1px solid var(--gold); color: var(--gold); cursor: pointer; transition: all .15s; letter-spacing: .12em; text-transform: uppercase; font-family: 'DM Sans', sans-serif; }
 .run-btn:hover:not(:disabled) { background: var(--gold-dim); }
 .run-btn:disabled { opacity: .4; cursor: not-allowed; }
-.run-btn.warn { border-color: #c97474; color: #c97474; }
 .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
 .sv-badge { font-size: 10px; background: var(--gold-dim); color: var(--gold); padding: 2px 7px; margin-left: 6px; border: 1px solid var(--gold); letter-spacing: .05em; }
 .spinner { display: inline-block; width: 16px; height: 16px; border: 1px solid #555; border-top-color: var(--gold); animation: spin .8s linear infinite; margin-right: 8px; vertical-align: middle; }
@@ -164,7 +163,7 @@ const S = {
   step:1, testType:'single', file:null, fileData:null, pastedText:'',
   artifactType:'Landing page', context:'Desktop browser', fidelity:'High Fidelity Design',
   personas:[
-{id:'ft',name:'First-timer',initials:'FT',desc:'New to category, cautious, needs reassurance',on:false,builtin:true},
+    {id:'ft',name:'First-timer',initials:'FT',desc:'New to category, cautious, needs reassurance',on:false,builtin:true},
     {id:'bp',name:'Busy professional',initials:'BP',desc:'Time-pressured, experienced buyer, outcome-focused',on:false,builtin:true},
     {id:'sk',name:'Skeptic',initials:'SK',desc:'Questions everything, needs evidence, finds the catch',on:false,builtin:true},
     {id:'cb',name:'Casual browser',initials:'CB',desc:'No urgent need, open-minded, low commitment',on:false,builtin:true},
@@ -296,7 +295,7 @@ function s4(){
     </div>`;
 }
 function s5(){
-  const ap=S.personas.filter(p=>p.on);
+  const ap=S.personas.filter(p=>p.on===true);
   return `<div class="step-tag">Step 5 of 6 — Focus</div>
     <h2 class="step-title">What matters most?</h2>
     <p class="step-sub">Set the focus for evaluation, then run your test.</p>
@@ -316,7 +315,7 @@ function s5(){
     </div>
     ${S.error?`<div class="err-box">${S.error}</div>`:''}
     <button class="run-btn" id="run-btn" ${S.running?'disabled':''}>
-      ${S.running?'<span class="spinner"></span>Running test — this may take 20–30 seconds...':'Run test with '+ap.length+' persona'+(ap.length!==1?'s':'')}
+      ${S.running?'<span class="spinner"></span>Running test — this may take 20-30 seconds...':'Run test with '+ap.length+' persona'+(ap.length!==1?'s':'')}
     </button>
     <div class="nav" style="margin-top:1rem">
       <button class="btn" id="back-btn">&#8592; Back</button>
@@ -324,7 +323,7 @@ function s5(){
     </div>`;
 }
 function s6(){
-  if(S.running)return`<div class="load-state"><span class="spinner"></span>Simulating ${S.personas.filter(p=>p.on).length} personas — this may take 20–30 seconds...</div>`;
+  if(S.running)return`<div class="load-state"><span class="spinner"></span>Simulating personas — this may take 20-30 seconds...</div>`;
   if(!S.results)return`<div class="load-state">No results yet.</div>`;
   const r=S.results;
   const now=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
@@ -475,16 +474,20 @@ function hf(f){
   render();
 }
 async function runTest(){
+  const ap=S.personas.filter(p=>p.on===true);
+  if(ap.length===0){
+    S.error='No personas selected. Go back and toggle at least one on.';
+    render();
+    return;
+  }
   S.running=true;S.error=null;S.step=6;render();
-  const ap=S.personas.filteconst ap=S.personas.filter(p=>p.on===true);
-if(ap.length===0){S.running=false;S.error='No personas selected. Go back and toggle at least one on.';S.step=5;render();return;}
-console.log('Running with personas:',ap.map(p=>p.name));r(p=>p.on);
   const tw=Object.entries(S.weights).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>k).join(', ');
   const ad=S.fileData?(S.fileData.type==='text'?`Artifact content:\n${S.fileData.content.slice(0,3000)}`:`[Image uploaded: "${S.file}"]`):`Artifact (pasted text):\n${S.pastedText.slice(0,3000)}`;
-  const sys=`You are a synthetic user testing engine. Return ONLY a JSON object with this exact shape:
+  const personaList=ap.map(p=>`- ${p.name} (${p.initials}): ${p.archetype||p.desc}${p.goal?' | Goal: '+p.goal:''}${p.frustration?' | Frustration: '+p.frustration:''}`).join('\n');
+  const sys=`You are a synthetic user testing engine. You will receive a list of exactly ${ap.length} persona${ap.length!==1?'s':''} to simulate. You MUST return results for ONLY those exact personas — do not invent, rename, or add any others. Return ONLY a JSON object:
 {"overallScore":number,"personas":[{"name":string,"initials":string,"archetype":string,"wouldAct":boolean,"synthesis":string,"dimensionDetail":[{"name":"First impression","score":number,"quote":string},{"name":"Comprehension","score":number,"quote":string},{"name":"Relevance","score":number,"quote":string},{"name":"Friction points","score":number,"quote":string},{"name":"Intent to act","score":number,"quote":string},{"name":"Open feedback","score":number,"quote":string}]}],"patterns":[{"title":string,"description":string,"severity":"HIGH"|"MEDIUM"|"LOW","dimensions":string[],"personaCount":number}],"dimensionScores":[{"name":string,"score":number}],"actions":[{"title":string,"description":string,"impact":"HIGH IMPACT"|"MEDIUM IMPACT","dimensions":string[]}]}
-Weight toward: ${tw}. Passing threshold 65. Each persona distinct voice. No markdown, no backticks, only raw JSON. CRITICAL: You must ONLY simulate the exact personas listed below. Do not invent, rename, or add any additional personas. Return ONLY one result per persona provided, using their exact name and initials.`;
-  const um=`Artifact: ${S.artifactType} | Fidelity: ${S.fidelity} | Context: ${S.context}\nTask: ${S.task}${S.taskContext?'\nBackground: '+S.taskContext:''}\n\n${ad}\n\nPersonas:\n${ap.map(p=>`- ${p.name} (${p.initials}): ${p.archetype||p.desc}${p.goal?' | Goal: '+p.goal:''}${p.frustration?' | Frustration: '+p.frustration:''}`).join('\n')}`;
+Weight scoring toward: ${tw}. Passing threshold 65. No markdown, no backticks, raw JSON only.`;
+  const um=`Artifact: ${S.artifactType} | Fidelity: ${S.fidelity} | Context: ${S.context}\nTask: ${S.task}${S.taskContext?'\nBackground: '+S.taskContext:''}\n\n${ad}\n\nSimulate ONLY these ${ap.length} persona${ap.length!==1?'s':''}:\n${personaList}`;
   const mc=S.fileData&&S.fileData.type==='image'?[{type:'image',source:{type:'base64',media_type:S.fileData.mediaType,data:S.fileData.data}},{type:'text',text:um}]:um;
   try{
     const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:8192,system:sys,messages:[{role:'user',content:mc}]})});
