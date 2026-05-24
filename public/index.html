@@ -485,7 +485,7 @@ Weight toward: ${tw}. Passing threshold 65. Each persona distinct voice. No mark
   const um=`Artifact: ${S.artifactType} | Fidelity: ${S.fidelity} | Context: ${S.context}\nTask: ${S.task}${S.taskContext?'\nBackground: '+S.taskContext:''}\n\n${ad}\n\nPersonas:\n${ap.map(p=>`- ${p.name} (${p.initials}): ${p.archetype||p.desc}${p.goal?' | Goal: '+p.goal:''}${p.frustration?' | Frustration: '+p.frustration:''}`).join('\n')}`;
   const mc=S.fileData&&S.fileData.type==='image'?[{type:'image',source:{type:'base64',media_type:S.fileData.mediaType,data:S.fileData.data}},{type:'text',text:um}]:um;
   try{
-    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:4096,system:sys,messages:[{role:'user',content:mc}]})});
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:8192,system:sys,messages:[{role:'user',content:mc}]})});
     const data=await res.json();
     if(data.error)throw new Error(data.error.message||JSON.stringify(data.error));
     const raw=data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
