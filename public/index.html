@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Synthetic user testing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #2b2b2b;
+  --bg2: #252525;
+  --bg3: #1f1f1f;
+  --border: #3a3a3a;
+  --border2: #444;
+  --text: #e0d9cc;
+  --text2: #999;
+  --text3: #666;
+  --gold: #c9a84c;
+  --gold-dim: #2a2519;
+  --gold-bg: rgba(201,168,76,.08);
+  --red: #c97474;
+  --red-bg: #2a1f1f;
+  --red-border: #6b3030;
+  --green: #84c9a8;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+}
+
+/* ── App ── */
+#app {
+  
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 4rem;
+}
+
+.app-header { text-align: center; margin-bottom: 2.5rem; }
+.app-header h1 {
+  font-family: 'EB Garamond', serif;
+  font-size: 32px;
+  font-weight: 400;
+  color: var(--text);
+  margin-bottom: .4rem;
+}
+.app-header p { font-size: 13px; color: var(--text3); letter-spacing: .03em; }
+
+/* Stepper */
+.stepper { display: flex; align-items: center; justify-content: center; margin-bottom: 2.5rem; }
+.step-node {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid #555; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: #777; background: var(--bg); flex-shrink: 0; transition: all .2s;
+}
+.step-node.active { border-color: var(--gold); color: var(--gold); }
+.step-node.done { border-color: var(--gold); background: var(--gold); color: var(--bg); }
+.step-line { flex: 1; height: 1px; background: #3a3a3a; max-width: 80px; }
+.step-line.done { background: var(--gold); }
+
+/* Step labels */
+.step-tag {
+  font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--text3); text-align: center; margin-bottom: .4rem;
+}
+.step-title {
+  font-family: 'EB Garamond', serif; font-size: 28px; font-weight: 400;
+  color: var(--text); text-align: center; margin-bottom: .4rem;
+}
+.step-sub { font-size: 13px; color: var(--text2); text-align: center; margin-bottom: 1.75rem; }
+
+/* Type grid */
+.type-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.25rem; }
+.type-card {
+  border: 1px solid var(--border); padding: 1.25rem 1rem; cursor: pointer;
+  text-align: center; transition: all .15s; background: var(--bg);
+}
+.type-card:hover { border-color: var(--gold); }
+.type-card.selected { border-color: var(--gold); background: var(--gold-dim); }
+.type-card i { font-size: 20px; color: var(--text3); margin-bottom: 8px; display: block; }
+.type-card.selected i { color: var(--gold); }
+.type-card .tc-n { font-size: 13px; color: var(--text); }
+.type-card .tc-s { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+/* Dropzone */
+.dropzone {
+  border: 1px dashed var(--border2); padding: 2rem 1rem; text-align: center;
+  cursor: pointer; margin-bottom: 1rem; transition: border-color .15s;
+}
+.dropzone:hover { border-color: var(--gold); }
+.dropzone.has-file { border-color: var(--gold); background: var(--gold-dim); }
+.dropzone i { font-size: 22px; color: var(--text3); margin-bottom: 8px; display: block; }
+.dropzone.has-file i { color: var(--gold); }
+.dropzone p { font-size: 13px; color: var(--text2); }
+.dropzone .dz-t { font-size: 11px; color: var(--text3); margin-top: 4px; letter-spacing: .05em; text-transform: uppercase; }
+
+/* Divider */
+.div-text {
+  display: flex; align-items: center; gap: 12px; margin: 1rem 0;
+  font-size: 12px; color: var(--text3); letter-spacing: .05em;
+}
+.div-text::before, .div-text::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* Textarea */
+textarea {
+  width: 100%; border: 1px solid var(--border2); padding: .75rem;
+  font-size: 13px; color: var(--text); background: var(--bg2);
+  resize: vertical; min-height: 90px; font-family: 'DM Sans', sans-serif;
+  outline: none; transition: border-color .15s;
+}
+textarea:focus { border-color: var(--gold); }
+textarea::placeholder { color: #555; }
+
+/* Buttons */
+.btn {
+  padding: .55rem 1.4rem; font-size: 11px; cursor: pointer;
+  font-family: 'DM Sans', sans-serif; letter-spacing: .1em; text-transform: uppercase;
+  transition: all .15s; border: 1px solid #555; background: transparent; color: #888;
+}
+.btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+.btn-p { border-color: var(--gold); color: var(--gold); }
+.btn-p:hover:not(:disabled) { background: var(--gold-dim); }
+.btn:disabled { opacity: .3; cursor: not-allowed; }
+
+/* Pills */
+.pill-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.25rem; }
+.pill {
+  padding: .3rem .85rem; border: 1px dashed #555; font-size: 12px; cursor: pointer;
+  background: transparent; color: var(--text3); letter-spacing: .03em; transition: all .15s;
+}
+.pill:hover { border-color: var(--gold); color: var(--gold); border-style: solid; }
+.pill.sel { border-color: var(--gold); border-style: solid; color: var(--gold); background: var(--gold-dim); }
+
+/* Field label */
+.f-label {
+  font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--text2); text-align: center; margin-bottom: .6rem;
+}
+
+/* Persona cards */
+.p-card { border: 1px solid var(--border); padding: .85rem 1rem; margin-bottom: .5rem; background: var(--bg); }
+.p-row { display: flex; align-items: center; gap: 12px; }
+.avatar {
+  width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 500; flex-shrink: 0; letter-spacing: .05em;
+}
+.p-name { font-size: 13px; color: var(--text); }
+.p-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.toggle {
+  width: 38px; height: 22px; border-radius: 0; background: #3a3a3a; cursor: pointer;
+  position: relative; transition: background .15s; flex-shrink: 0; border: 1px solid #444;
+}
+.toggle.on { background: var(--gold-dim); border-color: var(--gold); }
+.toggle::after {
+  content: ''; position: absolute; width: 14px; height: 14px; background: #666;
+  top: 3px; left: 3px; transition: all .15s;
+}
+.toggle.on::after { left: 19px; background: var(--gold); }
+.ic-btn { background: none; border: none; cursor: pointer; color: #555; padding: 4px; font-size: 15px; transition: color .15s; }
+.ic-btn:hover { color: var(--gold); }
+
+/* Custom form */
+.cf { border-top: 1px solid var(--border); margin-top: .75rem; padding-top: .75rem; }
+.cf-field { margin-bottom: .6rem; }
+.cf-field label { font-size: 10px; color: var(--text3); display: block; margin-bottom: 4px; text-align: center; letter-spacing: .08em; text-transform: uppercase; }
+.cf-field input {
+  width: 100%; border: 1px solid var(--border2); padding: .4rem .65rem;
+  font-size: 13px; color: var(--text); background: var(--bg2);
+  font-family: 'DM Sans', sans-serif; outline: none; transition: border-color .15s;
+}
+.cf-field input:focus { border-color: var(--gold); }
+
+/* Add btn */
+.add-btn {
+  flex: 1; border: 1px dashed var(--border2); padding: .6rem; font-size: 10px; cursor: pointer;
+  background: transparent; color: var(--text3); letter-spacing: .08em; text-transform: uppercase;
+  font-family: 'DM Sans', sans-serif; transition: all .15s;
+}
+.add-btn:hover { border-color: var(--gold); color: var(--gold); }
+.imp-btn {
+  padding: .5rem 1rem; border: 1px solid var(--border2); font-size: 10px; cursor: pointer;
+  background: transparent; color: var(--text3); letter-spacing: .08em; text-transform: uppercase;
+  font-family: 'DM Sans', sans-serif; transition: all .15s;
+}
+.imp-btn:hover { border-color: var(--gold); color: var(--gold); }
+
+/* Sliders */
+.sl-row { display: flex; align-items: center; gap: 12px; margin-bottom: .9rem; }
+.sl-label { font-size: 12px; color: var(--text2); width: 140px; text-align: right; flex-shrink: 0; }
+.sl-val { font-size: 12px; color: var(--gold); width: 36px; text-align: right; flex-shrink: 0; }
+input[type=range] { -webkit-appearance: none; flex: 1; height: 2px; background: #444; outline: none; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: var(--gold); cursor: pointer; }
+
+/* Hint */
+.hint { border: 1px solid var(--border); padding: .75rem 1rem; font-size: 12px; color: var(--text3); text-align: center; margin-bottom: 1.25rem; background: var(--bg2); line-height: 1.6; }
+
+/* Summary */
+.sum-box { border: 1px solid var(--border); padding: 1.25rem; background: var(--bg2); margin-bottom: 1.25rem; }
+.sum-title { font-size: 10px; letter-spacing: .15em; text-transform: uppercase; color: var(--text3); text-align: center; margin-bottom: 1rem; }
+.sum-row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; font-size: 12px; border-bottom: 1px solid var(--border); }
+.sum-row:last-child { border-bottom: none; }
+.sum-k { color: #555; letter-spacing: .05em; }
+.sum-v { color: var(--gold); text-align: right; max-width: 70%; }
+
+/* Run btn */
+.run-btn {
+  width: 100%; padding: .9rem; font-size: 11px; font-weight: 400;
+  background: transparent; border: 1px solid var(--gold); color: var(--gold);
+  cursor: pointer; transition: all .15s; letter-spacing: .12em; text-transform: uppercase;
+  font-family: 'DM Sans', sans-serif;
+}
+.run-btn:hover:not(:disabled) { background: var(--gold-dim); }
+.run-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Nav */
+.nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+
+/* Saved badge */
+.sv-badge { font-size: 10px; background: var(--gold-dim); color: var(--gold); padding: 2px 7px; margin-left: 6px; border: 1px solid var(--gold); letter-spacing: .05em; }
+
+/* Spinner */
+.spinner { display: inline-block; width: 16px; height: 16px; border: 1px solid #555; border-top-color: var(--gold); animation: spin .8s linear infinite; margin-right: 8px; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Error */
+.err-box { border: 1px solid var(--red-border); padding: .75rem 1rem; font-size: 12px; color: var(--red); margin-bottom: 1rem; background: var(--red-bg); line-height: 1.6; }
+
+/* Results */
+.rpt-meta { font-size: 11px; color: var(--text3); text-align: center; margin-bottom: .5rem; letter-spacing: .05em; text-transform: uppercase; }
+.overall-block { text-align: center; padding: 2rem 1rem; border: 1px solid var(--border); margin-bottom: 1.75rem; background: var(--bg2); }
+.sc-big { font-family: 'EB Garamond', serif; font-size: 60px; font-weight: 400; line-height: 1; }
+.sc-denom { font-size: 24px; color: var(--text3); font-weight: 300; }
+.sc-act { font-size: 11px; color: var(--text3); margin-top: .3rem; letter-spacing: .07em; text-transform: uppercase; }
+
+/* Tabs */
+.tab-row { display: flex; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+.tab {
+  flex: 1; text-align: center; padding: .6rem .5rem; font-size: 11px; cursor: pointer;
+  color: var(--text3); transition: all .15s; border: none; background: none;
+  font-family: 'DM Sans', sans-serif; letter-spacing: .08em; text-transform: uppercase;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tab:hover { color: var(--gold); }
+.tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* Section title */
+.s-title { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--text3); margin-bottom: 1rem; padding-bottom: .5rem; border-bottom: 1px solid var(--border); }
+
+/* Verdict grid */
+.v-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 10px; margin-bottom: 1.75rem; }
+.v-card { border: 1px solid var(--border); padding: .85rem; background: var(--bg2); cursor: pointer; transition: border-color .15s; }
+.v-card:hover { border-color: var(--gold); }
+.vc-name { font-size: 13px; color: var(--text); margin-top: 6px; }
+.vc-act { font-size: 10px; margin-top: 3px; letter-spacing: .06em; text-transform: uppercase; }
+.vc-act.y { color: var(--gold); }
+.vc-act.n { color: #8b5050; }
+.vc-syn { font-size: 11px; color: var(--text3); line-height: 1.5; margin-top: .5rem; }
+
+/* Pattern cards */
+.pt-card { border: 1px solid var(--border); padding: 1rem; margin-bottom: .6rem; background: var(--bg2); }
+.pt-title { font-size: 14px; color: var(--text); margin-bottom: .35rem; }
+.pt-body { font-size: 12px; color: var(--text2); line-height: 1.6; margin-bottom: .6rem; }
+.pt-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.badge { font-size: 10px; padding: 2px 8px; letter-spacing: .07em; text-transform: uppercase; border: 1px solid; }
+.b-h { border-color: #6b3030; color: var(--red); background: var(--red-bg); }
+.b-m { border-color: #7a6030; color: var(--gold); background: #252015; }
+.b-l { border-color: #3a5a3a; color: #84c9a8; background: #1f2a1f; }
+.b-d { border-color: #444; color: var(--text3); background: transparent; }
+
+/* Dim rows */
+.dim-row { display: flex; align-items: center; gap: 12px; margin-bottom: .85rem; }
+.dim-n { font-size: 12px; color: var(--text2); width: 130px; flex-shrink: 0; text-align: right; }
+.dim-track { flex: 1; height: 3px; background: #3a3a3a; }
+.dim-fill { height: 100%; transition: width .4s; }
+.dim-sc { font-size: 12px; color: var(--text); width: 28px; text-align: right; flex-shrink: 0; }
+.dim-lbl { font-size: 10px; width: 80px; flex-shrink: 0; letter-spacing: .05em; text-transform: uppercase; }
+
+/* Action cards */
+.ac-card { border: 1px solid var(--border); padding: 1rem; margin-bottom: .6rem; background: var(--bg2); display: flex; gap: 12px; }
+.ac-num { width: 22px; height: 22px; border: 1px solid #555; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text3); flex-shrink: 0; margin-top: 2px; }
+.ac-title { font-size: 13px; color: var(--text); margin-bottom: .35rem; }
+.ac-body { font-size: 12px; color: var(--text2); line-height: 1.6; margin-bottom: .5rem; }
+
+/* Persona detail */
+.pd-card { border: 1px solid var(--border); margin-bottom: .5rem; background: var(--bg); }
+.pd-hd { display: flex; align-items: center; gap: 10px; padding: .85rem 1rem; cursor: pointer; transition: background .15s; }
+.pd-hd:hover { background: var(--bg2); }
+.pd-body { padding: 1rem; border-top: 1px solid var(--border); }
+.dq { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #383838; }
+.dq:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.dq-top { display: flex; align-items: center; gap: 10px; margin-bottom: .4rem; }
+.dq-name { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .1em; flex: 1; }
+.dq-sc { font-size: 14px; color: var(--text); }
+.dq-bar { height: 2px; margin-bottom: .5rem; }
+.dq-quote { font-family: 'EB Garamond', serif; font-size: 14px; color: var(--text2); font-style: italic; line-height: 1.6; }
+
+.load-state { text-align: center; padding: 3rem; color: var(--text3); font-size: 13px; letter-spacing: .05em; }
+.p-footer { text-align: center; font-size: 11px; color: #555; margin-top: .75rem; letter-spacing: .03em; }
+</style>
+</head>
+<body>
+
+<!-- App -->
+<div id="app">
+  <div class="app-header">
+    <h1>Synthetic user testing</h1>
+    <p>Test early design with AI-simulated user personas</p>
+  </div>
+  <div class="stepper" id="stepper"></div>
+  <div id="step-content"></div>
+</div>
+
+<script>
+// ── State ──
+const S = {
+  step: 1, testType: 'single', file: null, fileData: null, pastedText: '',
+  artifactType: 'Landing page', context: 'Desktop browser', fidelity: 'High Fidelity Design',
+  personas: [
+    { id:'ft', name:'First-timer',      initials:'FT', desc:'New to category, cautious, needs reassurance',          on:true,  builtin:true },
+    { id:'bp', name:'Busy professional',initials:'BP', desc:'Time-pressured, experienced buyer, outcome-focused',    on:true,  builtin:true },
+    { id:'sk', name:'Skeptic',          initials:'SK', desc:'Questions everything, needs evidence, finds the catch', on:true,  builtin:true },
+    { id:'cb', name:'Casual browser',   initials:'CB', desc:'No urgent need, open-minded, low commitment',           on:false, builtin:true },
+    { id:'dm', name:'Decision maker',   initials:'DM', desc:'Evaluating for a team, focused on fit and risk',        on:false, builtin:true },
+  ],
+  editingPersona: null, task: '', taskContext: '',
+  weights: { 'First impression':70, 'Comprehension':90, 'Relevance':75, 'Friction points':90, 'Intent to act':80, 'Open feedback':60 },
+  results: null, running: false, error: null, activeTab: 'overview', expandedPersona: null
+};
+
+const PAV = {
+  ft:{ bg:'#2a2519', fg:'#c9a84c' },
+  bp:{ bg:'#251f2a', fg:'#9a84c9' },
+  sk:{ bg:'#1f2a25', fg:'#84c9a8' },
+  cb:{ bg:'#2a2222', fg:'#c98484' },
+  dm:{ bg:'#1f2225', fg:'#84a8c9' }
+};
+const nameMap = { 'First-timer':'ft','Busy professional':'bp','Skeptic':'sk','Casual browser':'cb','Decision maker':'dm' };
+function pc(id,t){ return (PAV[id]||PAV.ft)[t]; }
+function pcn(name,t){ return pc(nameMap[name]||'ft',t); }
+function sc(s){ return s>=65?'#c9a84c':s>=40?'#c97474':'#8b5050'; }
+function sl(s){ return s>=65?'Passing':s>=40?'Needs work':'Critical gap'; }
+function $id(i){ return document.getElementById(i); }
+function $$( sel, fn){ document.querySelectorAll(sel).forEach(fn); }
+
+// ── Render ──
+function render(){ renderStepper(); renderStep(); }
+
+function renderStepper(){
+  let h='';
+  for(let i=1;i<=6;i++){
+    const done=S.step>i, active=S.step===i;
+    h+=`<div class="step-node ${done?'done':''} ${active?'active':''}">${done?'&#10003;':i}</div>`;
+    if(i<6) h+=`<div class="step-line ${S.step>i?'done':''}"></div>`;
+  }
+  $id('stepper').innerHTML=h;
+}
+
+function renderStep(){
+  const map={1:s1,2:s2,3:s3,4:s4,5:s5,6:s6};
+  $id('step-content').innerHTML=(map[S.step]||s1)();
+  bind();
+}
+
+// ── Step 1 ──
+function s1(){
+  const types=[
+    {id:'single',icon:'&#9654;',name:'Single artifact',sub:'One screen or document'},
+    {id:'flow',icon:'&#8594;',name:'User flow',sub:'Sequence of screens'},
+    {id:'ab',icon:'&#9638;',name:'A/B test',sub:'Compare two variants'},
+  ];
+  const fh = S.file
+    ? `<div class="dropzone has-file" id="dz"><div style="font-size:22px;color:var(--gold);margin-bottom:8px">&#10003;</div><p>${S.file}</p><p class="dz-t">Click to replace</p></div>`
+    : `<div class="dropzone" id="dz"><div style="font-size:22px;color:#555;margin-bottom:8px">&#8679;</div><p>Drop a file here, or click to browse</p><p class="dz-t">Images · Text · PDF</p></div>`;
+  return `<div class="step-tag">Step 1 of 6 — Artifact</div>
+    <h2 class="step-title">What are you testing?</h2>
+    <p class="step-sub">Choose a test type, then upload or paste what you want to test.</p>
+    <div class="type-grid">${types.map(t=>`<div class="type-card ${S.testType===t.id?'selected':''}" data-type="${t.id}"><div style="font-size:20px;margin-bottom:8px">${t.icon}</div><div class="tc-n">${t.name}</div><div class="tc-s">${t.sub}</div></div>`).join('')}</div>
+    <input type="file" id="file-input" accept="image/*,.pdf,.txt" style="display:none">
+    ${fh}
+    <div class="div-text">— or paste text —</div>
+    <textarea id="pasted-text" placeholder="Paste copy, strategy doc, or any text artifact...">${S.pastedText}</textarea>
+    <div class="nav">
+      <button class="btn" disabled>&#8592; Back</button>
+      <button class="btn btn-p" id="next-btn" ${!S.file&&!S.pastedText.trim()?'disabled':''}>Continue &#8594;</button>
+    </div>`;
+}
+
+// ── Step 2 ──
+function s2(){
+  const at=['Strategy doc','Landing page','Wireframe','User flow','Design comp','Onboarding email','Other'];
+  const cx=['Desktop browser','Mobile browser','Tablet browser','In-app screen','Email inbox','Presentation deck','Any device'];
+  const fi=['Rough concept','Wireframe','High Fidelity Design','Live page'];
+  return `<div class="step-tag">Step 2 of 6 — Context</div>
+    <h2 class="step-title">What kind of thing is this?</h2>
+    <p class="step-sub">Help personas understand the context so they approach it the way a real user would.</p>
+    <p class="f-label">What type of artifact is this?</p>
+    <div class="pill-group">${at.map(a=>`<div class="pill ${S.artifactType===a?'sel':''}" data-atype="${a}">${a}</div>`).join('')}</div>
+    <p class="f-label">Where would a user encounter this?</p>
+    <div class="pill-group">${cx.map(a=>`<div class="pill ${S.context===a?'sel':''}" data-ctx="${a}">${a}</div>`).join('')}</div>
+    <p class="f-label">What fidelity level is it?</p>
+    <div class="pill-group">${fi.map(a=>`<div class="pill ${S.fidelity===a?'sel':''}" data-fid="${a}">${a}</div>`).join('')}</div>
+    <div class="hint">This tells the personas how to calibrate. A rough concept gets different feedback than a polished design comp.</div>
+    <div class="nav">
+      <button class="btn" id="back-btn">&#8592; Back</button>
+      <button class="btn btn-p" id="next-btn">Continue &#8594;</button>
+    </div>`;
+}
+
+// ── Step 3 ──
+function s3(){
+  const ac=S.personas.filter(p=>p.on).length;
+  return `<div class="step-tag">Step 3 of 6 — Personas</div>
+    <h2 class="step-title">Who should test it?</h2>
+    <p class="step-sub">Pick the types of people you want to simulate. Each reacts independently.</p>
+    ${S.personas.map((p,i)=>`
+      <div class="p-card">
+        <div class="p-row">
+          <div class="avatar" style="background:${pc(p.id,'bg')};color:${pc(p.id,'fg')}">${p.initials}</div>
+          <div style="flex:1">
+            <div class="p-name">${p.name}${!p.builtin?`<span class="sv-badge">Saved</span>`:''}</div>
+            <div class="p-desc">${p.desc||"Describe this persona's archetype"}</div>
+          </div>
+          <button class="toggle ${p.on?'on':''}" data-toggle="${i}" aria-label="Toggle"></button>
+          <button class="ic-btn" data-edit="${i}">&#9998;</button>
+          <button class="ic-btn" data-del="${i}">&#10005;</button>
+        </div>
+        ${S.editingPersona===i?renderCF(p):''}
+      </div>`).join('')}
+    <div style="display:flex;gap:10px;margin-top:.6rem">
+      <button class="add-btn" id="add-btn">+ Build custom persona</button>
+      <button class="imp-btn" id="imp-btn">&#8679; Import</button>
+    </div>
+    <p class="p-footer">${ac} persona${ac!==1?'s':''} selected · Import accepts CSV or JSON array</p>
+    <div class="nav">
+      <button class="btn" id="back-btn">&#8592; Back</button>
+      <button class="btn btn-p" id="next-btn" ${ac===0?'disabled':''}>Continue &#8594;</button>
+    </div>`;
+}
+
+function renderCF(p){
+  return `<div class="cf">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:.5rem">
+      <div class="cf-field"><label>Name</label><input id="cf-name" value="${p.name||''}"></div>
+      <div class="cf-field"><label>Initials</label><input id="cf-initials" value="${p.initials||''}" maxlength="2"></div>
+    </div>
+    <div class="cf-field"><label>Archetype</label><input id="cf-arch" value="${p.archetype||''}" placeholder="Describe this persona's archetype"></div>
+    <div class="cf-field"><label>Primary goal</label><input id="cf-goal" value="${p.goal||''}" placeholder="What are they trying to accomplish?"></div>
+    <div class="cf-field"><label>Biggest frustration</label><input id="cf-frus" value="${p.frustration||''}" placeholder="What frustrates them?"></div>
+    <div class="cf-field"><label>Traits (comma-separated)</label><input id="cf-traits" value="${p.traits||''}" placeholder="Trait one, Trait two"></div>
+    <div style="display:flex;gap:8px;margin-top:.5rem">
+      <button class="btn btn-p" id="save-p-btn" style="font-size:10px;padding:.3rem .8rem">Save</button>
+      <button class="btn" id="cancel-p-btn" style="font-size:10px;padding:.3rem .8rem">Cancel</button>
+    </div>
+  </div>`;
+}
+
+// ── Step 4 ──
+function s4(){
+  return `<div class="step-tag">Step 4 of 6 — Task</div>
+    <h2 class="step-title">What are they trying to do?</h2>
+    <p class="step-sub">Give your personas a goal — the thing a real user would be trying to do.</p>
+    <p class="f-label">What is the user trying to accomplish?</p>
+    <textarea id="task-in" placeholder="e.g. Understand what this product does and decide if it's worth signing up for a trial." style="margin-bottom:1.25rem">${S.task}</textarea>
+    <p class="f-label">Any context they'd have coming in? <span style="color:#555">(optional)</span></p>
+    <textarea id="ctx-in" placeholder="e.g. They came from a Google ad for 'team scheduling software'..." style="margin-bottom:1.25rem">${S.taskContext}</textarea>
+    <div class="hint">Write the task as a real person would think about it — not a test script.</div>
+    <div class="nav">
+      <button class="btn" id="back-btn">&#8592; Back</button>
+      <button class="btn btn-p" id="next-btn" ${!S.task.trim()?'disabled':''}>Continue &#8594;</button>
+    </div>`;
+}
+
+// ── Step 5 ──
+function s5(){
+  const ap=S.personas.filter(p=>p.on);
+  return `<div class="step-tag">Step 5 of 6 — Focus</div>
+    <h2 class="step-title">What matters most?</h2>
+    <p class="step-sub">Set the focus for evaluation, then run your test.</p>
+    ${Object.entries(S.weights).map(([k,v])=>`
+    <div class="sl-row">
+      <span class="sl-label">${k}</span>
+      <input type="range" min="0" max="100" step="1" value="${v}" data-weight="${k}">
+      <span class="sl-val" id="wv-${k.replace(/ /g,'_')}">${v}%</span>
+    </div>`).join('')}
+    <div class="hint" style="margin-top:1rem">Weights influence how scoring is reported — they don't change what the personas notice, just how findings are prioritised.</div>
+    <div class="sum-box">
+      <div class="sum-title">Ready to run</div>
+      <div class="sum-row"><span class="sum-k">Mode</span><span class="sum-v">${S.testType==='single'?'Single artifact':S.testType==='flow'?'User flow':'A/B test'}</span></div>
+      <div class="sum-row"><span class="sum-k">Type</span><span class="sum-v">${S.artifactType} · ${S.fidelity} · ${S.context}</span></div>
+      <div class="sum-row"><span class="sum-k">Personas</span><span class="sum-v">${ap.map(p=>p.name).join(', ')}</span></div>
+      <div class="sum-row"><span class="sum-k">Task</span><span class="sum-v">${S.task}</span></div>
+    </div>
+    ${S.error?`<div class="err-box">${S.error}</div>`:''}
+    <button class="run-btn" id="run-btn" ${S.running?'disabled':''}>
+      ${S.running?'<span class="spinner"></span>Running test...':'Run test with '+ap.length+' persona'+(ap.length!==1?'s':'')}
+    </button>
+    <div class="nav" style="margin-top:1rem">
+      <button class="btn" id="back-btn">&#8592; Back</button>
+      <div></div>
+    </div>`;
+}
+
+// ── Step 6 ──
+function s6(){
+  if(S.running) return `<div class="load-state"><span class="spinner"></span>Simulating ${S.personas.filter(p=>p.on).length} personas...</div>`;
+  if(!S.results) return `<div class="load-state">No results yet.</div>`;
+  const r=S.results;
+  const now=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const wa=r.personas.filter(p=>p.wouldAct).length, tot=r.personas.length;
+  const tabs=[{id:'overview',l:'Overview'},{id:'patterns',l:'Patterns'},{id:'dimensions',l:'Dimensions'},{id:'actions',l:'Actions'},{id:'personas',l:'Personas'}];
+
+  let tc='';
+  if(S.activeTab==='overview'){
+    tc=`<div class="overall-block">
+      <div style="font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--text3);margin-bottom:.75rem">Overall score</div>
+      <div class="sc-big" style="color:${sc(r.overallScore)}">${r.overallScore}<span class="sc-denom">/100</span></div>
+      <div class="sc-act">${wa} of ${tot} persona${tot!==1?'s':''} would act or explore</div>
+    </div>
+    <div class="s-title">Persona verdicts</div>
+    <div class="v-grid">${r.personas.map(p=>`
+      <div class="v-card" data-ptab="${p.name}">
+        <div class="avatar" style="width:32px;height:32px;font-size:11px;background:${pcn(p.name,'bg')};color:${pcn(p.name,'fg')}">${p.initials}</div>
+        <div class="vc-name">${p.name}</div>
+        <div class="vc-act ${p.wouldAct?'y':'n'}">${p.wouldAct?'Would act':'Would not act'}</div>
+        <div class="vc-syn">${p.synthesis}</div>
+      </div>`).join('')}
+    </div>`;
+  } else if(S.activeTab==='patterns'){
+    tc=`<div class="s-title">Cross-persona patterns</div>
+    ${r.patterns.map(pt=>`
+      <div class="pt-card">
+        <div class="pt-title">${pt.title}</div>
+        <div class="pt-body">${pt.description}</div>
+        <div class="pt-meta">
+          <span class="badge b-${pt.severity.toLowerCase().charAt(0)}">${pt.severity} severity</span>
+          ${pt.dimensions.map(d=>`<span class="badge b-d">${d}</span>`).join('')}
+          <span style="font-size:10px;color:#555;margin-left:4px">${pt.personaCount}/${tot} personas</span>
+        </div>
+      </div>`).join('')}`;
+  } else if(S.activeTab==='dimensions'){
+    tc=`<div class="s-title">Dimension scores</div>
+    <p style="font-size:11px;color:#555;margin-bottom:1.25rem;letter-spacing:.03em">Weighted averages across ${tot} persona${tot!==1?'s':''}. Threshold for passing is 65.</p>
+    ${r.dimensionScores.map(d=>`
+      <div class="dim-row">
+        <span class="dim-n">${d.name}</span>
+        <div class="dim-track"><div class="dim-fill" style="width:${d.score}%;background:${sc(d.score)}"></div></div>
+        <span class="dim-sc">${d.score}</span>
+        <span class="dim-lbl" style="color:${sc(d.score)}">${sl(d.score)}</span>
+      </div>`).join('')}`;
+  } else if(S.activeTab==='actions'){
+    tc=`<div class="s-title">Recommended actions</div>
+    ${r.actions.map((a,i)=>`
+      <div class="ac-card">
+        <div class="ac-num">${i+1}</div>
+        <div style="flex:1">
+          <div class="ac-title">${a.title}</div>
+          <div class="ac-body">${a.description}</div>
+          <div class="pt-meta">
+            <span class="badge b-${a.impact.toLowerCase().includes('high')?'h':'m'}">${a.impact}</span>
+            ${a.dimensions.map(d=>`<span class="badge b-d">${d}</span>`).join('')}
+          </div>
+        </div>
+      </div>`).join('')}`;
+  } else if(S.activeTab==='personas'){
+    tc=`<div class="s-title">Persona detail</div>
+    ${r.personas.map((p,pi)=>{
+      const open=S.expandedPersona===pi;
+      return `<div class="pd-card">
+        <div class="pd-hd" data-pex="${pi}">
+          <div class="avatar" style="background:${pcn(p.name,'bg')};color:${pcn(p.name,'fg')}">${p.initials}</div>
+          <div style="flex:1;margin-left:10px">
+            <div class="p-name">${p.name}</div>
+            <div class="p-desc">${p.archetype}</div>
+          </div>
+          <span class="vc-act ${p.wouldAct?'y':'n'}" style="font-size:10px;margin-right:8px">${p.wouldAct?'Would act':'Would not act'}</span>
+          <span style="color:#555;font-size:14px">${open?'&#8593;':'&#8595;'}</span>
+        </div>
+        ${open?`<div class="pd-body">${p.dimensionDetail.map(d=>`
+          <div class="dq">
+            <div class="dq-top">
+              <span class="dq-name">${d.name}</span>
+              <span class="dq-sc" style="color:${sc(d.score)}">${d.score}</span>
+            </div>
+            <div class="dq-bar" style="width:${d.score}%;background:${sc(d.score)}"></div>
+            <div class="dq-quote">"${d.quote}"</div>
+          </div>`).join('')}</div>`:''}
+      </div>`;
+    }).join('')}`;
+  }
+
+  return `<div class="step-tag">Step 6 of 6 — Results</div>
+    <p class="rpt-meta">${now} · ${S.artifactType} · ${S.fidelity} · ${S.context}</p>
+    <p style="text-align:center;font-size:11px;color:var(--text3);margin-bottom:1.5rem;letter-spacing:.03em">${S.task}</p>
+    ${S.error?`<div class="err-box">${S.error}</div>`:''}
+    <div class="tab-row">${tabs.map(t=>`<button class="tab ${S.activeTab===t.id?'active':''}" data-tab="${t.id}">${t.l}</button>`).join('')}</div>
+    ${tc}
+    <div class="nav">
+      <button class="btn" id="restart-btn">&#8592; Start over</button>
+      <button class="btn btn-p" id="export-btn">Export report</button>
+    </div>`;
+}
+
+// ── Bind ──
+function bind(){
+  $$('[data-type]', el=>el.addEventListener('click',()=>{S.testType=el.dataset.type;render();}));
+  const dz=$id('dz'), fi=$id('file-input');
+  if(dz&&fi){
+    dz.addEventListener('click',()=>fi.click());
+    dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.borderColor='var(--gold)';});
+    dz.addEventListener('dragleave',()=>{dz.style.borderColor='';});
+    dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)hf(f);});
+    fi.addEventListener('change',e=>{if(e.target.files[0])hf(e.target.files[0]);});
+  }
+  const pt=$id('pasted-text');
+  if(pt) pt.addEventListener('input',e=>{S.pastedText=e.target.value;const nb=$id('next-btn');if(nb)nb.disabled=!S.file&&!S.pastedText.trim();});
+  $$('[data-atype]',el=>el.addEventListener('click',()=>{S.artifactType=el.dataset.atype;render();}));
+  $$('[data-ctx]',el=>el.addEventListener('click',()=>{S.context=el.dataset.ctx;render();}));
+  $$('[data-fid]',el=>el.addEventListener('click',()=>{S.fidelity=el.dataset.fid;render();}));
+  $$('[data-toggle]',el=>el.addEventListener('click',()=>{S.personas[+el.dataset.toggle].on=!S.personas[+el.dataset.toggle].on;render();}));
+  $$('[data-edit]',el=>el.addEventListener('click',e=>{e.stopPropagation();const i=+el.dataset.edit;S.editingPersona=S.editingPersona===i?null:i;render();}));
+  $$('[data-del]',el=>el.addEventListener('click',e=>{e.stopPropagation();S.personas.splice(+el.dataset.del,1);S.editingPersona=null;render();}));
+  const sp=$id('save-p-btn');
+  if(sp) sp.addEventListener('click',()=>{
+    const i=S.editingPersona; if(i===null) return;
+    const arch=$id('cf-arch')?.value||'';
+    S.personas[i]={...S.personas[i],name:$id('cf-name')?.value||'Custom persona',initials:($id('cf-initials')?.value||'CP').toUpperCase().slice(0,2),archetype:arch,goal:$id('cf-goal')?.value||'',frustration:$id('cf-frus')?.value||'',traits:$id('cf-traits')?.value||'',desc:arch,builtin:false};
+    S.editingPersona=null; render();
+  });
+  const cp=$id('cancel-p-btn'); if(cp) cp.addEventListener('click',()=>{S.editingPersona=null;render();});
+  const ab=$id('add-btn');
+  if(ab) ab.addEventListener('click',()=>{S.personas.push({id:'cp'+Date.now(),name:'Custom persona',initials:'CP',desc:'',archetype:'',goal:'',frustration:'',traits:'',on:true,builtin:false});S.editingPersona=S.personas.length-1;render();});
+  const ib=$id('imp-btn');
+  if(ib) ib.addEventListener('click',()=>{
+    const csv=prompt('Paste JSON array or CSV (name,initials,archetype,goal,frustration,traits):');
+    if(!csv) return;
+    try{
+      let arr=csv.trim().startsWith('[')?JSON.parse(csv):csv.trim().split('\n').slice(1).map(r=>{const c=r.split(',');return{name:c[0],initials:c[1],archetype:c[2],goal:c[3],frustration:c[4],traits:c[5]};});
+      arr.forEach(p=>S.personas.push({id:'imp'+Date.now()+Math.random(),name:p.name,initials:(p.initials||p.name.slice(0,2)).toUpperCase(),desc:p.archetype||'',archetype:p.archetype||'',goal:p.goal||'',frustration:p.frustration||'',traits:p.traits||'',on:true,builtin:false}));
+      render();
+    } catch(e){ alert('Could not parse import.'); }
+  });
+  const ti=$id('task-in'); if(ti) ti.addEventListener('input',e=>{S.task=e.target.value;const nb=$id('next-btn');if(nb)nb.disabled=!S.task.trim();});
+  const ci=$id('ctx-in'); if(ci) ci.addEventListener('input',e=>{S.taskContext=e.target.value;});
+  $$('[data-weight]',el=>el.addEventListener('input',e=>{const k=el.dataset.weight;S.weights[k]=+e.target.value;const v=$id('wv-'+k.replace(/ /g,'_'));if(v)v.textContent=S.weights[k]+'%';}));
+  const rn=$id('run-btn'); if(rn) rn.addEventListener('click',runTest);
+  $$('[data-tab]',el=>el.addEventListener('click',()=>{S.activeTab=el.dataset.tab;render();}));
+  $$('[data-pex]',el=>el.addEventListener('click',()=>{const i=+el.dataset.pex;S.expandedPersona=S.expandedPersona===i?null:i;render();}));
+  $$('[data-ptab]',el=>el.addEventListener('click',()=>{S.activeTab='personas';S.expandedPersona=S.results?.personas.findIndex(p=>p.name===el.dataset.ptab)??null;render();}));
+  const bb=$id('back-btn'); if(bb) bb.addEventListener('click',()=>{S.step=Math.max(1,S.step-1);render();});
+  const nb=$id('next-btn'); if(nb&&!nb.disabled) nb.addEventListener('click',()=>{S.step=Math.min(6,S.step+1);render();});
+  const rb=$id('restart-btn'); if(rb) rb.addEventListener('click',()=>{S.step=1;S.results=null;S.error=null;S.expandedPersona=null;S.activeTab='overview';render();});
+  const eb=$id('export-btn'); if(eb) eb.addEventListener('click',exportRpt);
+}
+
+function hf(f){
+  S.file=f.name;
+  const r=new FileReader();
+  if(f.type.startsWith('image/')){ r.onload=e=>{S.fileData={type:'image',mediaType:f.type,data:e.target.result.split(',')[1]};};r.readAsDataURL(f);}
+  else{ r.onload=e=>{S.fileData={type:'text',content:e.target.result};};r.readAsText(f);}
+  const nb=$id('next-btn'); if(nb) nb.disabled=false;
+  render();
+}
+
+// ── Run test ──
+async function runTest(){
+  S.running=true; S.error=null; S.step=6; render();
+  const ap=S.personas.filter(p=>p.on);
+  const tw=Object.entries(S.weights).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>k).join(', ');
+  const ad=S.fileData?(S.fileData.type==='text'?`Artifact content:\n${S.fileData.content.slice(0,3000)}`:`[Image uploaded: "${S.file}"]`):`Artifact (pasted text):\n${S.pastedText.slice(0,3000)}`;
+
+  const sys=`You are a synthetic user testing engine. Return ONLY a JSON object with this exact shape:
+{"overallScore":number,"personas":[{"name":string,"initials":string,"archetype":string,"wouldAct":boolean,"synthesis":string,"dimensionDetail":[{"name":"First impression","score":number,"quote":string},{"name":"Comprehension","score":number,"quote":string},{"name":"Relevance","score":number,"quote":string},{"name":"Friction points","score":number,"quote":string},{"name":"Intent to act","score":number,"quote":string},{"name":"Open feedback","score":number,"quote":string}]}],"patterns":[{"title":string,"description":string,"severity":"HIGH"|"MEDIUM"|"LOW","dimensions":string[],"personaCount":number}],"dimensionScores":[{"name":string,"score":number}],"actions":[{"title":string,"description":string,"impact":"HIGH IMPACT"|"MEDIUM IMPACT","dimensions":string[]}]}
+Weight toward: ${tw}. Passing threshold 65. Each persona distinct voice. No markdown, no backticks, only raw JSON.`;
+
+  const um=`Artifact: ${S.artifactType} | Fidelity: ${S.fidelity} | Context: ${S.context}\nTask: ${S.task}${S.taskContext?'\nBackground: '+S.taskContext:''}\n\n${ad}\n\nPersonas:\n${ap.map(p=>`- ${p.name} (${p.initials}): ${p.archetype||p.desc}${p.goal?' | Goal: '+p.goal:''}${p.frustration?' | Frustration: '+p.frustration:''}`).join('\n')}`;
+
+  const mc=S.fileData&&S.fileData.type==='image'
+    ?[{type:'image',source:{type:'base64',media_type:S.fileData.mediaType,data:S.fileData.data}},{type:'text',text:um}]
+    :um;
+
+  try{
+    const res=await fetch('/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2048,system:sys,messages:[{role:'user',content:mc}]})
+    });
+    const data=await res.json();
+    if(data.error) throw new Error(data.error.message||JSON.stringify(data.error));
+    const raw=data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    S.results=JSON.parse(raw.replace(/```json|```/g,'').trim());
+    S.running=false; S.activeTab='overview'; S.expandedPersona=null; render();
+  } catch(e){
+    S.running=false; S.error='Something went wrong: '+e.message; S.step=5; render();
+  }
+}
+
+// ── Export ──
+function exportRpt(){
+  if(!S.results) return;
+  const r=S.results;
+  const now=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  let t=`SYNTHETIC USER TEST REPORT\n${now} · ${S.artifactType} · ${S.fidelity} · ${S.context}\n\nTASK\n${S.task}${S.taskContext?'\nContext: '+S.taskContext:''}\n\nOVERALL SCORE ${r.overallScore}/100\n${r.personas.filter(p=>p.wouldAct).length} of ${r.personas.length} personas would act or explore\n\n`;
+  t+=`PERSONA VERDICTS\n${r.personas.map(p=>`${p.initials}  ${p.name} — ${p.wouldAct?'Would act':'Would not act'}\n${p.synthesis}`).join('\n\n')}\n\n`;
+  t+=`CROSS-PERSONA PATTERNS\n${r.patterns.map(p=>`${p.title}\n${p.description}\n${p.severity} SEVERITY · ${p.dimensions.join(', ')} · ${p.personaCount}/${r.personas.length} personas`).join('\n\n')}\n\n`;
+  t+=`DIMENSION SCORES\n${r.dimensionScores.map(d=>`${d.name}: ${d.score} — ${sl(d.score)}`).join('\n')}\n\n`;
+  t+=`RECOMMENDED ACTIONS\n${r.actions.map((a,i)=>`${i+1}. ${a.title}\n${a.description}\n${a.impact} · ${a.dimensions.join(', ')}`).join('\n\n')}\n\n`;
+  r.personas.forEach(p=>{
+    t+=`\n${p.name.toUpperCase()}\n${p.archetype}\n${p.wouldAct?'Would act':'Would not act'}\n\n`;
+    p.dimensionDetail.forEach(d=>{t+=`${d.name.toUpperCase()} ${d.score}\n"${d.quote}"\n\n`;});
+    t+='---\n';
+  });
+  const blob=new Blob([t],{type:'text/plain'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='synthetic-test-report.txt'; a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
