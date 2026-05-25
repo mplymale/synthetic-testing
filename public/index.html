@@ -167,6 +167,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px;
 <script>
 const S = {
   step:1, testType:'single', file:null, fileData:null, pastedText:'',
+  fileB:null, fileDataB:null, pastedTextB:'',
+  flowScreens:[{file:null,fileData:null}],
   artifactType:'Landing page', context:'Desktop browser', fidelity:'High Fidelity Design',
   personas:[
     {id:'ft',name:'First-timer',initials:'FT',desc:'New to category, cautious, needs reassurance',on:false,builtin:true},
@@ -208,20 +210,72 @@ function s1(){
     {id:'flow',icon:'ti-layout-distribute-horizontal',name:'User flow',sub:'Sequence of screens'},
     {id:'ab',icon:'ti-versions',name:'A/B test',sub:'Compare two variants'}
   ];
-  const fh=S.file
-    ?`<div class="dropzone has-file" id="dz"><i class="ti ti-circle-check" style="font-size:28px;color:var(--gold);margin-bottom:8px;display:block"></i><p>${S.file}</p><p class="dz-t">Click to replace</p></div>`
-    :`<div class="dropzone" id="dz"><i class="ti ti-upload" style="font-size:28px;color:#555;margin-bottom:8px;display:block"></i><p>Drop a file here, or click to browse</p><p class="dz-t">Images · Text · PDF</p></div>`;
+
+  function dz(file,idStr,label=''){
+    const lbl=label?`<p style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;font-weight:700">${label}</p>`:'';
+    return file
+      ?`<div class="dropzone has-file" id="${idStr}">${lbl}<i class="ti ti-circle-check" style="font-size:24px;color:var(--gold);margin-bottom:6px;display:block"></i><p>${file}</p><p class="dz-t">Click to replace</p></div>`
+      :`<div class="dropzone" id="${idStr}">${lbl}<i class="ti ti-upload" style="font-size:24px;color:#555;margin-bottom:6px;display:block"></i><p>Drop a file here, or click to browse</p><p class="dz-t">Images · Text · PDF</p></div>`;
+  }
+
+  let uploadArea='';
+  let canContinue=false;
+
+  if(S.testType==='single'){
+    canContinue=!!(S.file||S.pastedText.trim());
+    uploadArea=`
+      <input type="file" id="file-input" accept="image/*,.pdf,.txt" style="display:none">
+      ${dz(S.file,'dz')}
+      <div class="div-text">— or paste text —</div>
+      <textarea id="pasted-text" placeholder="Paste copy, strategy doc, or any text artifact...">${S.pastedText}</textarea>`;
+
+  } else if(S.testType==='ab'){
+    canContinue=!!((S.file||S.pastedText.trim())&&(S.fileB||S.pastedTextB.trim()));
+    uploadArea=`
+      <input type="file" id="file-input" accept="image/*,.pdf,.txt" style="display:none">
+      <input type="file" id="file-input-b" accept="image/*,.pdf,.txt" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:.5rem">
+        <div>
+          ${dz(S.file,'dz','Variant A')}
+          <div class="div-text" style="margin:.6rem 0">— or paste —</div>
+          <textarea id="pasted-text" placeholder="Paste Variant A text..." style="min-height:70px">${S.pastedText}</textarea>
+        </div>
+        <div>
+          ${dz(S.fileB,'dz-b','Variant B')}
+          <div class="div-text" style="margin:.6rem 0">— or paste —</div>
+          <textarea id="pasted-text-b" placeholder="Paste Variant B text..." style="min-height:70px">${S.pastedTextB}</textarea>
+        </div>
+      </div>
+      <div class="hint">Upload or paste both variants. Personas will evaluate each independently and compare them.</div>`;
+
+  } else if(S.testType==='flow'){
+    canContinue=S.flowScreens.some(s=>s.file);
+    uploadArea=`
+      <div class="hint" style="margin-bottom:1rem">Upload screens in order. Each file represents one step in the flow.</div>
+      <div id="flow-screens">
+        ${S.flowScreens.map((sc,i)=>`
+          <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:.75rem">
+            <div style="width:28px;height:28px;border:1.5px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--gold);flex-shrink:0;margin-top:10px">${i+1}</div>
+            <div style="flex:1">
+              <input type="file" id="flow-file-${i}" accept="image/*,.pdf,.txt" style="display:none">
+              ${sc.file
+                ?`<div class="dropzone has-file" data-flow-dz="${i}" style="padding:1rem"><i class="ti ti-circle-check" style="font-size:20px;color:var(--gold);margin-bottom:4px;display:block"></i><p style="font-size:13px">${sc.file}</p><p class="dz-t">Click to replace</p></div>`
+                :`<div class="dropzone" data-flow-dz="${i}" style="padding:1rem"><i class="ti ti-upload" style="font-size:20px;color:#555;margin-bottom:4px;display:block"></i><p style="font-size:13px">Screen ${i+1} — drop file or click</p><p class="dz-t">Images · PDF</p></div>`}
+            </div>
+            ${S.flowScreens.length>1?`<button class="ic-btn" data-flow-del="${i}" style="margin-top:12px"><i class="ti ti-x"></i></button>`:''}
+          </div>`).join('')}
+      </div>
+      <button class="add-btn" id="add-screen-btn" style="margin-top:.25rem"><i class="ti ti-plus"></i>Add screen</button>`;
+  }
+
   return `<div class="step-tag">Step 1 of 6 — Artifact</div>
     <h2 class="step-title">What are you testing?</h2>
     <p class="step-sub">Choose a test type, then upload or paste what you want to test.</p>
     <div class="type-grid">${types.map(t=>`<div class="type-card ${S.testType===t.id?'selected':''}" data-type="${t.id}"><i class="ti ${t.icon}"></i><div class="tc-n">${t.name}</div><div class="tc-s">${t.sub}</div></div>`).join('')}</div>
-    <input type="file" id="file-input" accept="image/*,.pdf,.txt" style="display:none">
-    ${fh}
-    <div class="div-text">— or paste text —</div>
-    <textarea id="pasted-text" placeholder="Paste copy, strategy doc, or any text artifact...">${S.pastedText}</textarea>
+    ${uploadArea}
     <div class="nav">
       <button class="btn" disabled><i class="ti ti-arrow-left" style="font-size:13px;margin-right:4px"></i>Back</button>
-      <button class="btn btn-p" id="next-btn" ${!S.file&&!S.pastedText.trim()?'disabled':''}>Continue <i class="ti ti-arrow-right" style="font-size:13px;margin-left:4px"></i></button>
+      <button class="btn btn-p" id="next-btn" ${!canContinue?'disabled':''}>Continue <i class="ti ti-arrow-right" style="font-size:13px;margin-left:4px"></i></button>
     </div>`;
 }
 function s2(){
@@ -426,17 +480,55 @@ function s6(){
     </div>`;
 }
 function bind(){
-  $$('[data-type]',el=>el.addEventListener('click',()=>{S.testType=el.dataset.type;render();}));
+  $$('[data-type]',el=>el.addEventListener('click',()=>{
+    S.testType=el.dataset.type;
+    S.file=null;S.fileData=null;S.pastedText='';
+    S.fileB=null;S.fileDataB=null;S.pastedTextB='';
+    S.flowScreens=[{file:null,fileData:null}];
+    render();
+  }));
+
+  // Single artifact
   const dz=$id('dz'),fi=$id('file-input');
   if(dz&&fi){
     dz.addEventListener('click',()=>fi.click());
     dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.borderColor='var(--gold)';});
     dz.addEventListener('dragleave',()=>{dz.style.borderColor='';});
-    dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)hf(f);});
-    fi.addEventListener('change',e=>{if(e.target.files[0])hf(e.target.files[0]);});
+    dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)hf(f,'a');});
+    fi.addEventListener('change',e=>{if(e.target.files[0])hf(e.target.files[0],'a');});
   }
+  // A/B variant B
+  const dzB=$id('dz-b'),fiB=$id('file-input-b');
+  if(dzB&&fiB){
+    dzB.addEventListener('click',()=>fiB.click());
+    dzB.addEventListener('dragover',e=>{e.preventDefault();dzB.style.borderColor='var(--gold)';});
+    dzB.addEventListener('dragleave',()=>{dzB.style.borderColor='';});
+    dzB.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)hf(f,'b');});
+    fiB.addEventListener('change',e=>{if(e.target.files[0])hf(e.target.files[0],'b');});
+  }
+  // Flow screens
+  $$('[data-flow-dz]',el=>{
+    const i=+el.dataset.flowDz;
+    const fi=$id(`flow-file-${i}`);
+    if(fi){
+      el.addEventListener('click',()=>fi.click());
+      el.addEventListener('dragover',e=>{e.preventDefault();el.style.borderColor='var(--gold)';});
+      el.addEventListener('dragleave',()=>{el.style.borderColor='';});
+      el.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)hfFlow(f,i);});
+      fi.addEventListener('change',e=>{if(e.target.files[0])hfFlow(e.target.files[0],i);});
+    }
+  });
+  $$('[data-flow-del]',el=>el.addEventListener('click',()=>{
+    S.flowScreens.splice(+el.dataset.flowDel,1);render();
+  }));
+  const addScr=$id('add-screen-btn');
+  if(addScr) addScr.addEventListener('click',()=>{S.flowScreens.push({file:null,fileData:null});render();});
+
   const pt=$id('pasted-text');
-  if(pt)pt.addEventListener('input',e=>{S.pastedText=e.target.value;const nb=$id('next-btn');if(nb)nb.disabled=!S.file&&!S.pastedText.trim();});
+  if(pt)pt.addEventListener('input',e=>{S.pastedText=e.target.value;const nb=$id('next-btn');if(nb)nb.disabled=!S.file&&!S.pastedText.trim()&&!(S.testType==='flow'&&S.flowScreens.some(s=>s.file));});
+  const ptB=$id('pasted-text-b');
+  if(ptB)ptB.addEventListener('input',e=>{S.pastedTextB=e.target.value;});
+
   $$('[data-atype]',el=>el.addEventListener('click',()=>{S.artifactType=el.dataset.atype;render();}));
   $$('[data-ctx]',el=>el.addEventListener('click',()=>{S.context=el.dataset.ctx;render();}));
   $$('[data-fid]',el=>el.addEventListener('click',()=>{S.fidelity=el.dataset.fid;render();}));
@@ -475,13 +567,35 @@ function bind(){
   const rb=$id('restart-btn');if(rb)rb.addEventListener('click',()=>{S.step=1;S.results=null;S.error=null;S.expandedPersona=null;S.activeTab='overview';render();});
   const eb=$id('export-btn');if(eb)eb.addEventListener('click',exportRpt);
 }
-function hf(f){
-  S.file=f.name;
-  const r=new FileReader();
-  if(f.type.startsWith('image/')){r.onload=e=>{S.fileData={type:'image',mediaType:f.type,data:e.target.result.split(',')[1]};};r.readAsDataURL(f);}
-  else{r.onload=e=>{S.fileData={type:'text',content:e.target.result};};r.readAsText(f);}
-  const nb=$id('next-btn');if(nb)nb.disabled=false;
-  render();
+function hf(f,variant='a'){
+  const reader=new FileReader();
+  if(f.type.startsWith('image/')){
+    reader.onload=e=>{
+      const data={type:'image',mediaType:f.type,data:e.target.result.split(',')[1]};
+      if(variant==='b'){S.fileB=f.name;S.fileDataB=data;}
+      else{S.file=f.name;S.fileData=data;}
+      render();
+    };
+    reader.readAsDataURL(f);
+  } else {
+    reader.onload=e=>{
+      const data={type:'text',content:e.target.result};
+      if(variant==='b'){S.fileB=f.name;S.fileDataB=data;}
+      else{S.file=f.name;S.fileData=data;}
+      render();
+    };
+    reader.readAsText(f);
+  }
+}
+function hfFlow(f,i){
+  const reader=new FileReader();
+  if(f.type.startsWith('image/')){
+    reader.onload=e=>{S.flowScreens[i]={file:f.name,fileData:{type:'image',mediaType:f.type,data:e.target.result.split(',')[1]}};render();};
+    reader.readAsDataURL(f);
+  } else {
+    reader.onload=e=>{S.flowScreens[i]={file:f.name,fileData:{type:'text',content:e.target.result}};render();};
+    reader.readAsText(f);
+  }
 }
 async function runTest(){
   const ap=S.personas.filter(p=>p.on===true);
@@ -492,13 +606,34 @@ async function runTest(){
   }
   S.running=true;S.error=null;S.step=6;render();
   const tw=Object.entries(S.weights).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k])=>k).join(', ');
-  const ad=S.fileData?(S.fileData.type==='text'?`Artifact content:\n${S.fileData.content.slice(0,3000)}`:`[Image uploaded: "${S.file}"]`):`Artifact (pasted text):\n${S.pastedText.slice(0,3000)}`;
+  let ad='';
+  if(S.testType==='ab'){
+    const a=S.fileData?(S.fileData.type==='text'?`Variant A content:\n${S.fileData.content.slice(0,1500)}`:`[Variant A image: "${S.file}"]`):`Variant A (pasted):\n${S.pastedText.slice(0,1500)}`;
+    const b=S.fileDataB?(S.fileDataB.type==='text'?`Variant B content:\n${S.fileDataB.content.slice(0,1500)}`:`[Variant B image: "${S.fileB}"]`):`Variant B (pasted):\n${S.pastedTextB.slice(0,1500)}`;
+    ad=`${a}\n\n${b}`;
+  } else if(S.testType==='flow'){
+    ad=S.flowScreens.map((s,i)=>s.fileData?(s.fileData.type==='text'?`Screen ${i+1} content:\n${s.fileData.content.slice(0,800)}`:`[Screen ${i+1} image: "${s.file}"]`):`[Screen ${i+1}: no file]`).join('\n\n');
+  } else {
+    ad=S.fileData?(S.fileData.type==='text'?`Artifact content:\n${S.fileData.content.slice(0,3000)}`:`[Image uploaded: "${S.file}"]`):`Artifact (pasted text):\n${S.pastedText.slice(0,3000)}`;
+  }
   const personaList=ap.map(p=>`- ${p.name} (${p.initials}): ${p.archetype||p.desc}${p.goal?' | Goal: '+p.goal:''}${p.frustration?' | Frustration: '+p.frustration:''}`).join('\n');
   const sys=`You are a synthetic user testing engine. You will receive a list of exactly ${ap.length} persona${ap.length!==1?'s':''} to simulate. You MUST return results for ONLY those exact personas — do not invent, rename, or add any others. Return ONLY a JSON object:
 {"overallScore":number,"personas":[{"name":string,"initials":string,"archetype":string,"wouldAct":boolean,"synthesis":string,"dimensionDetail":[{"name":"First impression","score":number,"quote":string},{"name":"Comprehension","score":number,"quote":string},{"name":"Relevance","score":number,"quote":string},{"name":"Friction points","score":number,"quote":string},{"name":"Intent to act","score":number,"quote":string},{"name":"Open feedback","score":number,"quote":string}]}],"patterns":[{"title":string,"description":string,"severity":"HIGH"|"MEDIUM"|"LOW","dimensions":string[],"personaCount":number}],"dimensionScores":[{"name":string,"score":number}],"actions":[{"title":string,"description":string,"impact":"HIGH IMPACT"|"MEDIUM IMPACT","dimensions":string[]}]}
 Weight scoring toward: ${tw}. Passing threshold 65. No markdown, no backticks, raw JSON only.`;
   const um=`Artifact: ${S.artifactType} | Fidelity: ${S.fidelity} | Context: ${S.context}\nTask: ${S.task}${S.taskContext?'\nBackground: '+S.taskContext:''}\n\n${ad}\n\nSimulate ONLY these ${ap.length} persona${ap.length!==1?'s':''}:\n${personaList}`;
-  const mc=S.fileData&&S.fileData.type==='image'?[{type:'image',source:{type:'base64',media_type:S.fileData.mediaType,data:S.fileData.data}},{type:'text',text:um}]:um;
+  let mc;
+  if(S.testType==='ab'&&S.fileData?.type==='image'&&S.fileDataB?.type==='image'){
+    mc=[{type:'image',source:{type:'base64',media_type:S.fileData.mediaType,data:S.fileData.data}},{type:'image',source:{type:'base64',media_type:S.fileDataB.mediaType,data:S.fileDataB.data}},{type:'text',text:um}];
+  } else if(S.testType==='ab'&&S.fileData?.type==='image'){
+    mc=[{type:'image',source:{type:'base64',media_type:S.fileData.mediaType,data:S.fileData.data}},{type:'text',text:um}];
+  } else if(S.testType==='flow'){
+    const imgs=S.flowScreens.filter(s=>s.fileData?.type==='image').map(s=>({type:'image',source:{type:'base64',media_type:s.fileData.mediaType,data:s.fileData.data}}));
+    mc=imgs.length>0?[...imgs,{type:'text',text:um}]:um;
+  } else if(S.fileData?.type==='image'){
+    mc=[{type:'image',source:{type:'base64',media_type:S.fileData.mediaType,data:S.fileData.data}},{type:'text',text:um}];
+  } else {
+    mc=um;
+  }
   try{
     const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:8192,system:sys,messages:[{role:'user',content:mc}]})});
     const data=await res.json();
